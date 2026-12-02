@@ -11,7 +11,17 @@
     <li class="govuk-tabs__list-item"><a class="govuk-tabs__tab" href="#savings-rate-table">Data table</a></li>
   </ul>
   <div class="govuk-tabs__panel" id="savings-rate-chart">
-    <h3 class="gca-chart-title">Your contract achieved a {{ calculationMetrics.cashablePercentageOfContract }} cash savings rate, {{ (calculationMetrics.cashablePercentageOfContractValue - calculationMetrics.peerAverageSavingsPercentageValue) | round(1) }}% percentage points above peer average</h3>
+    {% set displayedRate = calculationMetrics.cashablePercentageOfContractValue | round(1) %}
+    {% set peerRate = calculationMetrics.peerAverageSavingsPercentageValue | round(1) %}
+    <h3 class="gca-chart-title">Your contract achieved a {{ calculationMetrics.cashablePercentageOfContract }} cash savings rate,
+      {% if displayedRate > peerRate %}
+        {{ (displayedRate - peerRate) | round(1) }} percentage points above the peer average
+      {% elif displayedRate < peerRate %}
+        {{ (peerRate - displayedRate) | round(1) }} percentage points below the peer average
+      {% else %}
+        the same as the peer average
+      {% endif %}
+    </h3>
     <p class="gca-chart-subtitle">Contract cash savings rate compared to peer average (percentage)</p>
     <div id="savings-rate-svg"></div>
     <p class="govuk-body-s">The peer average is based on 75 contracts.</p>

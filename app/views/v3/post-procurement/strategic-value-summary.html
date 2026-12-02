@@ -66,6 +66,7 @@
           ]
         }) }}
 
+        {% if data['cashable-savings'] == 'yes' %}
 				{{ govukSummaryList({
           card: {
             title: {
@@ -126,9 +127,29 @@
             }
           ]
         }) }}
+        {% endif %}
 
 				{% set savingsQuestionText = data['non-cashable-type'] | nonCashableSavingsQuestion %}
 
+        {% if data.recordedBenefits and data.recordedBenefits.ocid == contract.ocid and data.recordedBenefits.items.length %}
+        {% for benefit in data.recordedBenefits.items %}
+        {{ govukSummaryList({
+          card: {
+            title: { text: "Benefit savings " ~ loop.index }
+          },
+          rows: [
+            {
+              key: { text: "Which budget or price protections did you achieve?" },
+              value: { text: benefit.type }
+            },
+            {
+              key: { text: "What is the estimated cash value of this benefit?" },
+              value: { text: benefit.value | poundsWithCommas }
+            }
+          ]
+        }) }}
+        {% endfor %}
+        {% elif data['strategic-value'] != 'non-monetisable' %}
 				{{ govukSummaryList({
           card: {
             title: {
@@ -189,6 +210,19 @@
             }
           ]
         }) }}
+        {% endif %}
+
+        {% if data['strategic-value'] == 'non-monetisable' %}
+        {{ govukSummaryList({
+          card: { title: { text: "Other benefit" } },
+          rows: [
+            {
+              key: { text: "Which benefit did you achieve?" },
+              value: { text: data['non-monetisable-type'] }
+            }
+          ]
+        }) }}
+        {% endif %}
 
 				{{ govukRadios({
           name: "addStrategicValue",

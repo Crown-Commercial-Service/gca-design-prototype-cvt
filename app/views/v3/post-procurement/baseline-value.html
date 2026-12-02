@@ -23,12 +23,18 @@
 {% block content %}
 	<div class="govuk-grid-row">
 		<div class="govuk-grid-column-two-thirds">
+      {% if moneyError %}
+        {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+        {{ govukErrorSummary({ titleText: "There is a problem", errorList: [{ text: moneyError, href: "#baseline-value" }] }) }}
+      {% endif %}
 			<form method="post" action="/v3/baseline-value">
 				<span class="govuk-caption-m">Add a saving</span>
 
 				{{ govukInput({
             id: "baseline-value",
             name: "baseline-value",
+            value: data['baseline-value'],
+            errorMessage: { text: moneyError } if moneyError else null,
             label: {
               text: "What would this procurement have cost without these savings?",
               classes: "govuk-label--l",

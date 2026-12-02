@@ -25,7 +25,15 @@
                     <div class="summary-hero__result">
                         <p class="govuk-body-s govuk-!-margin-bottom-1">Cash savings compared with peer organisations</p>
                         <p class="govuk-heading-m govuk-!-margin-bottom-1">{{ calculationMetrics.cashablePercentageOfContract }} compared with {{ calculationMetrics.peerAverageSavingsPercentage }}</p>
-                        <p class="govuk-body-s govuk-!-margin-bottom-0">{{ calculationMetrics.savingsDifferenceValue | poundsWithCommas }} more than the average similar procurement</p>
+                        <p class="govuk-body-s govuk-!-margin-bottom-0">
+                            {% if calculationMetrics.savingsDifferenceValue > 0 %}
+                                {{ calculationMetrics.savingsDifferenceValue | poundsWithCommas }} more than the average similar procurement
+                            {% elif calculationMetrics.savingsDifferenceValue < 0 %}
+                                {{ (0 - calculationMetrics.savingsDifferenceValue) | poundsWithCommas }} less than the average similar procurement
+                            {% else %}
+                                The same as the average similar procurement
+                            {% endif %}
+                        </p>
                     </div>
                 </div>
 

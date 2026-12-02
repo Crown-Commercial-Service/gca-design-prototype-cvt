@@ -13,7 +13,15 @@
     <li class="govuk-tabs__list-item"><a class="govuk-tabs__tab" href="#peer-type-table">Data table</a></li>
   </ul>
   <div class="govuk-tabs__panel" id="peer-type-chart">
-    <h3 class="gca-chart-title">Your savings rate was higher than all organisation benchmarks, where averages peaked at {{ peerByOrganisationType[0].value }}%</h3>
+    <h3 class="gca-chart-title">
+      {% if peerByOrganisationType[3].value > peerByOrganisationType[0].value %}
+        Your savings rate was higher than all organisation benchmarks
+      {% elif peerByOrganisationType[3].value < peerByOrganisationType[2].value %}
+        Your savings rate was below all organisation benchmarks
+      {% else %}
+        Your savings rate compared with organisation benchmarks
+      {% endif %}, where averages peaked at {{ peerByOrganisationType[0].value }}%
+    </h3>
     <p class="gca-chart-subtitle">Cash savings rate by public sector organisation type compared to your contract (percentage)</p>
     <div id="peer-type-svg"></div>
     <p class="govuk-body-s">The peer comparison uses data from 40 contracts.</p>

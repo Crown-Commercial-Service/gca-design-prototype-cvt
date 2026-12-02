@@ -11,9 +11,13 @@
     <li class="govuk-tabs__list-item"><a class="govuk-tabs__tab" href="#value-split-table">Data table</a></li>
   </ul>
   <div class="govuk-tabs__panel" id="value-split-chart">
-    <h3 class="gca-chart-title">Cash savings make up {{ calculationMetrics.cashableShareOfTotal }}  of the total value created</h3>
-    <p class="gca-chart-subtitle">Proportion of total contract value by benefit type (percentage)</p>
+    {% if calculationMetrics.totalSavings %}
+    <h3 class="gca-chart-title">Cash savings make up {{ calculationMetrics.cashableShareOfTotal }} of the total value created</h3>
+    <p class="gca-chart-subtitle">Proportion of total value created by benefit type (percentage)</p>
     <div id="value-split-svg"></div>
+    {% else %}
+    <h3 class="gca-chart-title">No cash savings or other benefits have been recorded</h3>
+    {% endif %}
   </div>
   <div class="govuk-tabs__panel govuk-tabs__panel--hidden" id="value-split-table">
     <table class="govuk-table">
@@ -30,6 +34,7 @@
     </table>
   </div>
 </div>
+{% if calculationMetrics.totalSavings %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     drawOrganisationChart('#value-split-svg', 'GcaDonutChart', {{ valueSplit | dump | safe }}, {
@@ -38,3 +43,4 @@
     })
   })
 </script>
+{% endif %}

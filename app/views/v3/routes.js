@@ -45,6 +45,14 @@ const getPercentage = (amount, total) => {
 
 const formatPercentage = (value) => `${value.toFixed(1)}%`
 
+const parseMoney = (value) => {
+	if (typeof value !== 'string') return null
+	const text = value.trim().replace(/^£\s*/, '')
+	if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) return null
+	const amount = Number(text.replace(/,/g, ''))
+	return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null
+}
+
 const setActiveContractOcid = (req, ocid) => {
 	if (!findContractByOcid(ocid)) {
 		return false
@@ -90,7 +98,7 @@ const getBulkUploadReviewItems = () => {
 	})
 }
 
-const persistJourneyDataToContract = (req) => {
+const persistJourneyDataToContract = (req, cashableSavings, baselineValue) => {
 	const sessionData = getSessionData(req)
 	const ocid = getActiveContractOcid(req)
 
@@ -110,23 +118,11 @@ const persistJourneyDataToContract = (req) => {
 		updates.cashableSavingType = cashableSavingType
 	}
 
-	const baselineValue = sessionData['baseline-value'] || sessionData.costPerItem
-	if (baselineValue) {
-		updates.baselineValue = baselineValue
-
-		if (contract) {
-			const baselineAmount = toNumber(baselineValue)
-			const contractAmount = toNumber(contract.contractValueDisplay || contract.value)
-			const cashableSavings = Math.max(Math.round(baselineAmount - contractAmount), 0)
-
-			updates.cashableSavings = String(cashableSavings)
-			updates.cashableSavingsPercentage = formatPercentage(getPercentage(cashableSavings, contractAmount))
-		}
-	}
-
-	const nonCashableSavingsValue = sessionData['non-cashable-savings-value'] || sessionData['savings-value']
-	if (nonCashableSavingsValue) {
-		updates.nonCashableSavings = nonCashableSavingsValue
+	if (contract) {
+		const contractAmount = toNumber(contract.contractValueDisplay || contract.value)
+		updates.baselineValue = String(baselineValue)
+		updates.cashableSavings = String(cashableSavings)
+		updates.cashableSavingsPercentage = formatPercentage(getPercentage(cashableSavings, contractAmount))
 	}
 
 	upsertContractData(ocid, updates)
@@ -171,7 +167,7 @@ router.get('/v3/calculation/:ocid', (req, res) => {
 	const contractValue = toNumber(contract.contractValueDisplay || contract.value)
 	const cashableSavings = toNumber(contract.cashableSavings)
 	const nonCashableSavings = toNumber(contract.nonCashableSavings)
-	const totalSavings = cashableSavings + nonCashableSavings
+	const totalSavings = (Math.round(cashableSavings * 100) + Math.round(nonCashableSavings * 100)) / 100
 	const peerAverageSavingsPercentageValue = 10
 
 	const cashablePercentageOfContract = getPercentage(cashableSavings, contractValue)
@@ -527,6 +523,10 @@ router.get('/v3/declaration/:ocid', (req, res) => {
 		return res.status(404).render('v3/post-procurement/declaration', { contract: null, ocid })
 	}
 
+	const sessionData = getSessionData(req)
+	delete sessionData.recordedBenefits
+	delete sessionData.currentBenefitIndex
+	delete sessionData['non-cashable-savings-value']
 	return res.render('v3/post-procurement/declaration', { contract, ocid })
 })
 
@@ -601,14 +601,35 @@ router.get('/v3/baseline-approach', (req, res) => {
 })
 
 router.post('/v3/baseline-approach', (req, res) => {
-	persistJourneyDataToContract(req)
-	//res.redirect(`/v3/baseline-value`)
-	res.redirect(`/v3/procurement-savings-summary`)
+	const ocid = getActiveContractOcid(req)
+	const contract = ocid && findContractByOcid(ocid)
+	if (!contract) return res.redirect('/v3/contracts-in-progress')
+	const saving = parseMoney(req.body['baseline-value'])
+	if (saving === null) {
+		return res.status(400).render('v3/post-procurement/baseline-approach', {
+			contract, ocid, moneyError: 'Enter a cash saving in pounds and pence'
+		})
+	}
+	const contractAmount = toNumber(contract.contractValueDisplay || contract.value)
+	const baseline = (Math.round(contractAmount * 100) + Math.round(saving * 100)) / 100
+	persistJourneyDataToContract(req, saving, baseline)
+	return res.redirect('/v3/procurement-savings-summary')
 })
 
 router.post('/v3/baseline-value', (req, res) => {
-	persistJourneyDataToContract(req)
-	res.redirect(`/v3/procurement-savings-summary`)
+	const ocid = getActiveContractOcid(req)
+	const contract = ocid && findContractByOcid(ocid)
+	if (!contract) return res.redirect('/v3/contracts-in-progress')
+	const baseline = parseMoney(req.body['baseline-value'])
+	if (baseline === null) {
+		return res.status(400).render('v3/post-procurement/baseline-value', {
+			moneyError: 'Enter a cost in pounds and pence'
+		})
+	}
+	const contractAmount = toNumber(contract.contractValueDisplay || contract.value)
+	const saving = Math.max((Math.round(baseline * 100) - Math.round(contractAmount * 100)) / 100, 0)
+	persistJourneyDataToContract(req, saving, baseline)
+	return res.redirect('/v3/procurement-savings-summary')
 })
 
 router.post('/v3/cashable-savings-category/:ocid', (req, res) => {
@@ -622,9 +643,10 @@ router.post('/v3/cashable-savings-category/:ocid', (req, res) => {
 
 
 router.post('/v3/strategic-value-summary', (req, res) => {
-	persistJourneyDataToContract(req)
 	const addStrategicValue = getSessionData(req)['addStrategicValue']
 	if (addStrategicValue === 'yes') {
+		delete getSessionData(req).currentBenefitIndex
+		delete getSessionData(req)['non-cashable-savings-value']
 		return res.redirect(`/v3/add-a-benefit`)
 	}
 
@@ -678,7 +700,29 @@ router.post('/v3/non-cashable-savings-value', (req, res) => {
 		setActiveContractOcid(req, ocid)
 	}
 
-	persistJourneyDataToContract(req)
+	const contract = ocid && findContractByOcid(ocid)
+	if (!contract) return res.redirect('/v3/contracts-in-progress')
+	const value = parseMoney(req.body['non-cashable-savings-value'])
+	if (value === null) {
+		return res.status(400).render('v3/post-procurement/non-cashable-savings-value', {
+			contract, ocid, moneyError: 'Enter a benefit value in pounds and pence'
+		})
+	}
+	const sessionData = getSessionData(req)
+	if (!sessionData.recordedBenefits || sessionData.recordedBenefits.ocid !== ocid) {
+		sessionData.recordedBenefits = { ocid, items: [] }
+		delete sessionData.currentBenefitIndex
+	}
+	const benefits = sessionData.recordedBenefits.items
+	const benefit = { type: sessionData['non-cashable-type'], value }
+	if (Number.isInteger(sessionData.currentBenefitIndex) && benefits[sessionData.currentBenefitIndex]) {
+		benefits[sessionData.currentBenefitIndex] = benefit
+	} else {
+		sessionData.currentBenefitIndex = benefits.length
+		benefits.push(benefit)
+	}
+	const totalPence = benefits.reduce((total, item) => total + Math.round(item.value * 100), 0)
+	upsertContractData(ocid, { nonCashableSavings: String(totalPence / 100) })
 	return res.redirect(`/v3/strategic-value-summary`)
 })
 
