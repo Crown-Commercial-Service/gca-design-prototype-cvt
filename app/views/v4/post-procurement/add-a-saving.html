@@ -1,0 +1,65 @@
+{% extends "v4/layouts/ccs.html" %}
+{% set isLoggedIn = true %}
+
+{% block pageTitle %}
+  GOV.UK page template – {{ serviceName }} – GOV.UK Prototype Kit
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukPhaseBanner({
+    tag: {
+      text: "Alpha"
+    },
+    html: 'This is a new service. your <a href="#">feedback</a> will help us to improve it.'
+  }) }}
+
+  {{ govukBackLink({
+    text: "Back",
+    href: "/v4/back"
+  }) }}
+
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-l">How do you want to add your savings data?</h1>
+      <p class="govuk-body">For each contract, you can record a cash saving and other benefits such as price protections or performance benefits.</p>
+      <!--<p class="govuk-body">Choose the option that best matches the number of contracts you need to add.</p>-->
+
+      <form method="post" action="/v4/add-a-saving">
+        {{ govukRadios({
+          name: "savings-data-method",
+          fieldset: {
+            legend: {
+              text: "How do you want to add your savings data?",
+              classes: "govuk-visually-hidden"
+            }
+          },
+          items: [
+            {
+              value: "single-contract",
+              text: "Add savings for a single contract",
+              hint: {
+                text: "Enter the savings for each contract individually. This is useful for adding savings as you complete a contract."
+              }
+            },
+            {
+              value: "bulk-upload",
+              text: "Add savings for many contracts at once",
+              hint: {
+                text: "Upload a spreadsheet of savings data for multiple contracts. You can download a template on the next page."
+              }
+            }
+          ]
+        }) }}
+
+        {{ govukButton({
+        text: "Continue"
+      }) }}
+
+      </form>
+    </div>
+  </div>
+
+{% endblock %}

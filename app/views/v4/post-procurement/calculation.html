@@ -1,0 +1,83 @@
+{% extends "v4/layouts/ccs.html" %}
+{% set isLoggedIn = true %}
+
+{% block pageTitle %}Calculation results - {{ serviceName }}
+{% endblock %}
+
+{% block beforeContent %}
+    {{ govukPhaseBanner({ tag: { text: "Alpha" }, html: 'This is a new service. your <a href="#">feedback</a> will help us to improve it.' }) }}
+    {{ govukBackLink({ text: "Back to dashboard", href: "/v4/dashboard" }) }}
+{% endblock %}
+
+{% block content %}
+    {% if contract %}
+        <div class="govuk-grid-row">
+            <div class="govuk-grid-column-full">
+                <span class="govuk-caption-m">{{ contract.title | truncate(50) }}</span>
+                <h1 class="govuk-heading-l">Calculation results</h1>
+
+                <div class="summary-hero govuk-!-margin-bottom-7">
+                    <div>
+                        <p class="govuk-body-s govuk-!-margin-bottom-1">Total value created</p>
+                        <p class="summary-hero__value">{{ calculationMetrics.totalSavings | poundsWithCommas }}</p>
+                        <p class="govuk-body">Across cash savings and other benefits on a {{ calculationMetrics.contractValue | poundsWithCommas }} contract.</p>
+                    </div>
+                    <div class="summary-hero__result">
+                        <p class="govuk-body-s govuk-!-margin-bottom-1">Cash savings compared with peer organisations</p>
+                        <p class="govuk-heading-m govuk-!-margin-bottom-1">{{ calculationMetrics.cashablePercentageOfContract }} compared with {{ calculationMetrics.peerAverageSavingsPercentage }}</p>
+                        <p class="govuk-body-s govuk-!-margin-bottom-0">
+                            {% if calculationMetrics.savingsDifferenceValue > 0 %}
+                                {{ calculationMetrics.savingsDifferenceValue | poundsWithCommas }} more than the average similar procurement
+                            {% elif calculationMetrics.savingsDifferenceValue < 0 %}
+                                {{ (0 - calculationMetrics.savingsDifferenceValue) | poundsWithCommas }} less than the average similar procurement
+                            {% else %}
+                                The same as the average similar procurement
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="govuk-grid-row">
+                    <div class="govuk-grid-column-one-half">
+                        {% include "v4/includes/calculation/chart-value-split.html" %}
+                    </div>
+                    <div class="govuk-grid-column-one-half">
+                        {% include "v4/includes/calculation/chart-savings-rate.html" %}
+                    </div>
+                </div>
+
+                {# {% include "v4/includes/calculation/filter-panel.html" %} #}
+                {#<h2 class="govuk-heading-m">Peer benchmarks</h2>
+                <p class="govuk-body">Compare your contract's performance with similar contracts based on location and organisation type.</p>
+                <p class="govuk-body">Our data includes 50 similar contracts.</p>
+                #}
+                <div class="govuk-grid-row">
+                    <div class="govuk-grid-column-one-half">
+                        {% include "v4/includes/calculation/chart-peer-by-location.html" %}
+                    </div>
+                    <div class="govuk-grid-column-one-half">
+                        {% include "v4/includes/calculation/chart-peer-by-organisation-type.html" %}
+                    </div>
+                </div>
+
+                {% call govukDetails({summaryText: "How we calculate and check peer benchmarks"}) %}
+                <p>Peer results use checked, self-reported data for the same procurement category and baseline approach. We review and exclude unusual values before calculating the average.</p>
+                {% endcall %}
+
+                {% set showReportAction = true %}
+                {% include "v4/includes/actions-panel.html" %}
+            </div>
+        </div>
+    {% else %}
+        <h1 class="govuk-heading-l">Calculation</h1>
+        <p class="govuk-body">We could not find the selected contract.</p>
+    {% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script src="/vendor/d3/d3.min.js"></script>
+    <script src="/vendor/d3.chart/d3.chart.min.js"></script>
+    <script src="/public/javascripts/organisation-charts.js"></script>
+{% endblock %}

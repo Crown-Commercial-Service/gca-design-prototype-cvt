@@ -1,0 +1,46 @@
+{# Data lives here; uses `calculationMetrics` from the page #}
+{% set blue = "#699aff" %}
+{% set crimson = "#a6b808" %}
+{% set valueSplit = [
+  { label: "Cash savings", value: calculationMetrics.cashableSavings, colour: crimson },
+  { label: "Other benefits", value: calculationMetrics.nonCashableSavings, colour: blue }
+] %}
+<div class="govuk-tabs" data-module="govuk-tabs" id="chart-value-split">
+  <ul class="govuk-tabs__list">
+    <li class="govuk-tabs__list-item govuk-tabs__list-item--selected"><a class="govuk-tabs__tab" href="#value-split-chart">Chart</a></li>
+    <li class="govuk-tabs__list-item"><a class="govuk-tabs__tab" href="#value-split-table">Data table</a></li>
+  </ul>
+  <div class="govuk-tabs__panel" id="value-split-chart">
+    {% if calculationMetrics.totalSavings %}
+    <h3 class="gca-chart-title">Cash savings make up {{ calculationMetrics.cashableShareOfTotal }} of the total value created</h3>
+    <p class="gca-chart-subtitle">Proportion of total value created by benefit type (percentage)</p>
+    <div id="value-split-svg"></div>
+    {% else %}
+    <h3 class="gca-chart-title">No cash savings or other benefits have been recorded</h3>
+    {% endif %}
+  </div>
+  <div class="govuk-tabs__panel govuk-tabs__panel--hidden" id="value-split-table">
+    <table class="govuk-table">
+      <caption class="govuk-table__caption govuk-table__caption--s">What makes up the total value</caption>
+      <thead class="govuk-table__head"><tr class="govuk-table__row">
+        <th scope="col" class="govuk-table__header">Type</th>
+        <th scope="col" class="govuk-table__header govuk-table__header--numeric">Value</th>
+        <th scope="col" class="govuk-table__header govuk-table__header--numeric">Share</th>
+      </tr></thead>
+      <tbody class="govuk-table__body">
+        <tr class="govuk-table__row"><th scope="row" class="govuk-table__header">Cash savings</th><td class="govuk-table__cell govuk-table__cell--numeric">{{ calculationMetrics.cashableSavings | poundsWithCommas }}</td><td class="govuk-table__cell govuk-table__cell--numeric">{{ calculationMetrics.cashableShareOfTotal }}</td></tr>
+        <tr class="govuk-table__row"><th scope="row" class="govuk-table__header">Other benefits</th><td class="govuk-table__cell govuk-table__cell--numeric">{{ calculationMetrics.nonCashableSavings | poundsWithCommas }}</td><td class="govuk-table__cell govuk-table__cell--numeric">{{ calculationMetrics.nonCashableShareOfTotal }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if calculationMetrics.totalSavings %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    drawOrganisationChart('#value-split-svg', 'GcaDonutChart', {{ valueSplit | dump | safe }}, {
+      width: 400, height: 300, legend: {{ valueSplit | dump | safe }},
+      label: 'Donut chart showing the split between cash savings and other benefits'
+    })
+  })
+</script>
+{% endif %}

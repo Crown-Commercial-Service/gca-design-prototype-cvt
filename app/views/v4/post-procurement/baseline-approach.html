@@ -1,0 +1,147 @@
+{% extends "v4/layouts/ccs.html" %}
+{% set isLoggedIn = true %}
+
+{% block pageTitle %}
+  GOV.UK page template – {{ serviceName }} – GOV.UK Prototype Kit
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukPhaseBanner({
+    tag: {
+      text: "Alpha"
+    },
+    html: 'This is a new service. your <a href="#">feedback</a> will help us to improve it.'
+  }) }}
+
+  {{ govukBackLink({
+    text: "Back",
+    href: "/v4/back"
+  }) }}
+
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if moneyError %}
+        {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+        {{ govukErrorSummary({ titleText: "There is a problem", errorList: [{ text: moneyError, href: "#baseline-value" }] }) }}
+      {% endif %}
+      <form method="post" action="/v4/baseline-approach">
+        <span class="govuk-caption-m">Add a saving</span>
+        <h1 class="govuk-heading-l">Details about your cash savings</h1>
+
+        {{ govukInsetText({
+          html: 'Contract value: ' + (contract.value | poundsWithCommas) + '<br><strong>Your contract would have cost <span id="baseline-cost-preview">' + (contract.value | poundsWithCommas) + '</span></strong>',
+          attributes: {
+            'data-contract-value': contract.value
+          }
+        }) }}
+
+        {{ govukInput({
+            id: "baseline-value",
+            name: "baseline-value",
+            value: data['baseline-value'],
+            errorMessage: { text: moneyError } if moneyError else null,
+            label: {
+              text: "How much cash did you save?",
+              classes: "govuk-label--m",
+              isPageHeading: false
+            },
+            prefix: {
+              text: "£"
+            },
+            classes: "govuk-input--width-10",
+            spellcheck: false
+        }) }}
+
+        <script>
+          (function () {
+            var insetText = document.querySelector('[data-contract-value]')
+            var baselineInput = document.getElementById('baseline-value')
+            var preview = document.getElementById('baseline-cost-preview')
+            if (!insetText || !baselineInput || !preview) 
+              return
+
+            var contractValue = Number(insetText.getAttribute('data-contract-value')) || 0
+
+            function formatPounds(value) {
+              return '£' + Math
+                .round(value)
+                .toLocaleString('en-GB')
+            }
+
+            baselineInput.addEventListener('input', function () {
+              var enteredValue = Number(baselineInput.value.replace(/[£,\s]/g, '')) || 0
+              preview.textContent = formatPounds(contractValue + enteredValue)
+            })
+          }())
+        </script>
+
+        {{ govukRadios({
+          name: "baseline-approach",
+          fieldset: {
+            legend: {
+              text: "How did you calculate this saving?",
+              isPageHeading: false,
+              classes: "govuk-fieldset__legend--m"
+            }
+          },
+          hint: {
+            text: "You must be able to prove how you calculated the saving."
+          },
+          items: [
+            {
+              value: "Used our original budget allocation",
+              text: "Used our original budget allocation",
+              hint: {
+                text: "You calculated the saving against the amount of money you originally set aside for this work."
+              }
+            },
+            {
+              value: "Compared with industry standards",
+              text: "Compared with industry standards",
+              hint: {
+                text: "You used recognised industry benchmarks or standard prices to work out your expected costs."
+              }
+            },
+            {
+              value: "Researched current market rates",
+              text: "Researched current market rates",
+              hint: {
+                text: "You looked at current market prices to find out what suppliers are actively charging right now."
+              }
+            },
+            {
+              value: "Used the median of all competitive bids",
+              text: "Used the median of all competitive bids",
+              hint: {
+                text: "You calculated the saving against the middle price (the median) of all the supplier bids you received."
+              }
+            },
+            {
+              value: "Compared with our last contract",
+              text: "Compared with our last contract",
+              hint: {
+                text: "You calculated the saving by comparing the new price against what you paid the last time you bought these goods or services."
+              }
+            },
+            {
+              value: "Detailed cost modelling",
+              text: "Detailed cost modelling",
+              hint: {
+                text: "You built a detailed breakdown of costs (such as materials, labour, and overheads) to estimate the expected price."
+              }
+            }
+          ]
+        }) }}
+
+        {{ govukButton({
+        text: "Continue"
+        }) }}
+
+      </form>
+    </div>
+  </div>
+
+{% endblock %}

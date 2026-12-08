@@ -1,0 +1,53 @@
+{# Data lives here; peer figures are placeholders. Uses `calculationMetrics` from the page #}
+{% set yellow = "#ffc300" %}
+{% set blue = "#699aff" %}
+{% set peerByOrganisationType = [
+  { label: "Local authority", value: calculationMetrics.organisationTypeSavingsPercentageValue | round(1), colour: yellow, colourName: "Peer average" },
+  { label: "Combined authority", value: 9.5, colour: yellow, colourName: "Peer average" },
+  { label: "Central government", value: 8, colour: yellow, colourName: "Peer average" },
+  { label: "Your contract", value: calculationMetrics.cashablePercentageOfContractValue | round(1), colour: blue, colourName: "Your contract" }
+] %}
+<div class="govuk-tabs" data-module="govuk-tabs" id="chart-peer-by-organisation-type">
+  <ul class="govuk-tabs__list">
+    <li class="govuk-tabs__list-item govuk-tabs__list-item--selected"><a class="govuk-tabs__tab" href="#peer-type-chart">Chart</a></li>
+    <li class="govuk-tabs__list-item"><a class="govuk-tabs__tab" href="#peer-type-table">Data table</a></li>
+  </ul>
+  <div class="govuk-tabs__panel" id="peer-type-chart">
+    <h3 class="gca-chart-title">
+      {% if peerByOrganisationType[3].value > peerByOrganisationType[0].value %}
+        Your savings rate was higher than all organisation benchmarks
+      {% elif peerByOrganisationType[3].value < peerByOrganisationType[2].value %}
+        Your savings rate was below all organisation benchmarks
+      {% else %}
+        Your savings rate compared with organisation benchmarks
+      {% endif %}, where averages peaked at {{ peerByOrganisationType[0].value }}%
+    </h3>
+    <p class="gca-chart-subtitle">Cash savings rate by public sector organisation type compared to your contract (percentage)</p>
+    <div id="peer-type-svg"></div>
+    <p class="govuk-body-s">The peer comparison uses data from 40 contracts.</p>
+  </div>
+  <div class="govuk-tabs__panel govuk-tabs__panel--hidden" id="peer-type-table">
+    <table class="govuk-table">
+      <caption class="govuk-table__caption govuk-table__caption--s">Peer average cash savings rate by organisation type</caption>
+      <thead class="govuk-table__head"><tr class="govuk-table__row">
+        <th scope="col" class="govuk-table__header">Organisation type</th>
+        <th scope="col" class="govuk-table__header govuk-table__header--numeric">Cash savings rate (%)</th>
+      </tr></thead>
+      <tbody class="govuk-table__body">
+        {% for row in peerByOrganisationType %}
+        <tr class="govuk-table__row"><th scope="row" class="govuk-table__header">{{ row.label }}</th><td class="govuk-table__cell govuk-table__cell--numeric">{{ row.value }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    drawOrganisationChart('#peer-type-svg', 'GcaBarChart', {{ peerByOrganisationType | dump | safe }}, {
+      width: 400, height: 300, orientation: 'horizontal', format: 'percent', showValues: true, showLegend: true,
+      margin: { top: 20, right: 50, bottom: 30, left: 140 },
+      axisLabel: 'Cash savings rate (%)',
+      label: 'Horizontal bar chart of peer average cash savings rate by organisation type'
+    })
+  })
+</script>

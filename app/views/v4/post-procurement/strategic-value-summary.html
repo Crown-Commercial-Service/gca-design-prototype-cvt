@@ -1,0 +1,259 @@
+{% extends "v4/layouts/ccs.html" %}
+{% set isLoggedIn = true %}
+
+{% block pageTitle %}
+  GOV.UK page template – {{ serviceName }} – GOV.UK Prototype Kit
+{% endblock %}
+
+{% block beforeContent %}
+	{{ govukPhaseBanner({
+    tag: {
+      text: "Alpha"
+    },
+    html: 'This is a new service. your <a href="#">feedback</a> will help us to improve it.'
+  }) }}
+
+	{{ govukBackLink({
+    text: "Back",
+    href: "/v4/back"
+  }) }}
+
+{% endblock %}
+
+{% block content %}
+	<div class="govuk-grid-row">
+		<div class="govuk-grid-column-two-thirds">
+			<form method="post" action="/v4/strategic-value-summary">
+				<input type="hidden" name="ocid" value="{{ ocid or contract.ocid }}">
+				{#
+        {% set html %}
+        <h3 class="govuk-notification-banner__heading">
+            Your strategic value data has been recorded successfully.
+          </h3>
+        <p class="govuk-body">Below is a summary of the non-cashable and non-monetisable savings you have provided.</p>
+        {% endset %}
+
+        {{ govukNotificationBanner({
+          html: html,
+          type: "success"
+        }) }}
+#}
+				<h1 class="govuk-heading-l">Review your benefit savings</h1>
+
+				{{ govukSummaryList({
+          card: {
+            title: {
+              text: "Contract details"
+            }
+          },
+          rows: [
+            {
+              key: {
+                text: "Contract title"
+              },
+              value: {
+                html: contract.title
+              }
+            },
+            {
+              key: {
+                text: "Contract value"
+              },
+              value: {
+                html: contract.value
+              }
+            }
+          ]
+        }) }}
+
+        {% if data['cashable-savings'] == 'yes' %}
+				{{ govukSummaryList({
+          card: {
+            title: {
+              text: "Your cash savings data"
+            }
+          },
+          rows: [
+            {
+              key: {
+                text: "How did you make the cash saving?"
+              },
+              value: {
+                html: data['cashable-savings-type']
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "savings type"
+                  }
+                ]
+              }
+            },
+            {
+              key: {
+                text: "How much cash did you save?"
+              },
+              value: {
+                html: data['baseline-value'] | poundsWithCommas or ("£6")
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "baseline value"
+                  }
+                ]
+              }
+            },
+            {
+              key: {
+                text: "How did you calculate this saving?"
+              },
+              value: {
+                html: data['baseline-approach']
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "baseline approach"
+                  }
+                ]
+              }
+            }
+          ]
+        }) }}
+        {% endif %}
+
+				{% set savingsQuestionText = data['non-cashable-type'] | nonCashableSavingsQuestion %}
+
+        {% if data.recordedBenefits and data.recordedBenefits.ocid == contract.ocid and data.recordedBenefits.items.length %}
+        {% for benefit in data.recordedBenefits.items %}
+        {{ govukSummaryList({
+          card: {
+            title: { text: "Benefit savings " ~ loop.index }
+          },
+          rows: [
+            {
+              key: { text: "Which budget or price protections did you achieve?" },
+              value: { text: benefit.type }
+            },
+            {
+              key: { text: "What is the estimated cash value of this benefit?" },
+              value: { text: benefit.value | poundsWithCommas }
+            }
+          ]
+        }) }}
+        {% endfor %}
+        {% elif data['strategic-value'] != 'non-monetisable' %}
+				{{ govukSummaryList({
+          card: {
+            title: {
+              text: "Benefit savings 1"
+            }
+          },
+          rows: [
+            {
+              key: {
+                text: "Which benefit do you want to add?"
+              },
+              value: {
+                html: data['strategic-value']
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "savings type"
+                  }
+                ]
+              }
+            },
+            {
+              key: {
+                text: "Which budget or price protections did you achieve?"
+              },
+              value: {
+                html: data['non-cashable-type']
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "specific benefit"
+                  }
+                ]
+              }
+            },
+            {
+              key: {
+                text: "What is the estimated cash value of this benefit?"
+              },
+              value: {
+                html: data['non-cashable-savings-value'] or "£10,000"
+              },
+              actions: {
+                items: [
+                  {
+                    href: "#",
+                    text: "Change",
+                    visuallyHiddenText: "cash value of the benefit you achieved"
+                  }
+                ]
+              }
+            }
+          ]
+        }) }}
+        {% endif %}
+
+        {% if data['strategic-value'] == 'non-monetisable' %}
+        {{ govukSummaryList({
+          card: { title: { text: "Other benefit" } },
+          rows: [
+            {
+              key: { text: "Which benefit did you achieve?" },
+              value: { text: data['non-monetisable-type'] }
+            }
+          ]
+        }) }}
+        {% endif %}
+
+				{{ govukRadios({
+          name: "addStrategicValue",
+          fieldset: {
+            legend: {
+              text: "Do you want to add another value benefit that is not a direct cost saving?",
+              isPageHeading: true,
+              classes: "govuk-fieldset__legend--m"
+            }
+          },
+          hint: {
+            html: "<p>This includes things like budget protections or policy targets.</p>"
+          },
+          items: [
+            {
+              value: "yes",
+              text: "Yes"
+            },
+            {
+              value: "no",
+              text: "No, continue to calculation results"
+            }
+          ]
+        }) }}
+
+				{{ govukButton({
+        text: "Continue"
+      }) }}
+
+			</form>
+		</div>
+	</div>
+
+{% endblock %}
