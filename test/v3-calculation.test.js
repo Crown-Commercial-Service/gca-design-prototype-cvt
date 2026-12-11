@@ -8,6 +8,10 @@ const nunjucks = require(require.resolve('nunjucks', { paths: [require.resolve('
 const root = path.join(__dirname, '..')
 const routesPath = path.join(root, 'app/views/v3/routes.js')
 const contractId = 'ocds-b5fd17-c1a2b3c4-6666-4000-a000-000000000006'
+const filters = {}
+vm.runInNewContext(fs.readFileSync(path.join(root, 'app/filters.js'), 'utf8'), {
+	require: () => ({ views: { addFilter: (name, filter) => { filters[name] = filter } } })
+})
 
 function createJourney () {
 	const handlers = { get: {}, post: {} }
@@ -53,19 +57,20 @@ function renderChart (file, metrics) {
 	return env.render('v3/includes/calculation/' + file, { calculationMetrics: metrics }).replace(/\s+/g, ' ')
 }
 
-function renderSummary (data) {
+function renderSummary (data, version = 'v3', page = 'strategic-value-summary') {
 	const loader = new nunjucks.FileSystemLoader(path.join(root, 'app/views'))
 	const getSource = loader.getSource.bind(loader)
-	loader.getSource = name => name === 'v3/layouts/ccs.html'
+	loader.getSource = name => name === version + '/layouts/ccs.html'
 		? { src: '{% block content %}{% endblock %}', path: name, noCache: true }
 		: getSource(name)
 	const env = new nunjucks.Environment(loader)
 	env.addFilter('poundsWithCommas', value => '£' + Number(value).toLocaleString('en-GB'))
 	env.addFilter('nonCashableSavingsQuestion', value => value)
+	env.addFilter('savingCategoryLabel', filters.savingCategoryLabel)
 	env.addGlobal('govukSummaryList', options => JSON.stringify(options))
 	env.addGlobal('govukRadios', () => '')
 	env.addGlobal('govukButton', () => '')
-	return env.render('v3/post-procurement/strategic-value-summary.html', { data, contract: { ocid: contractId, value: 62000 } })
+	return env.render(version + '/post-procurement/' + page + '.html', { data, contract: { ocid: contractId, value: 62000 } })
 }
 
 function renderInvalidForm (file, data, moneyError) {
@@ -166,4 +171,25 @@ test('a non-monetisable benefit remains visible alongside monetary benefits', ()
 	assert.ok(summary.includes('£2,000'))
 	assert.ok(summary.includes('Improved services'))
 	assert.equal(journey.results().nonCashableSavings, 2000)
+})
+
+test('summaries show plain-English labels for legacy saving categories', () => {
+	for (const version of ['v3', 'v4']) {
+		const data = {
+			'cashable-savings': 'yes',
+			'cashable-savings-type': 'cashable',
+			'strategic-value': 'non-cashable',
+			'non-cashable-type': 'Prevented a price rise',
+			'non-cashable-savings-value': '100'
+		}
+		const procurement = renderSummary(data, version, 'procurement-savings-summary')
+		const benefits = renderSummary(data, version)
+		assert.ok(procurement.includes('Cash savings'))
+		assert.ok(benefits.includes('Cash savings'))
+		assert.ok(benefits.includes('Protections that freeze prices or avoid future cost increases'))
+		assert.ok(benefits.includes('Prevented a price rise'))
+		data['cashable-savings-type'] = 'Collaborative procurement'
+		assert.ok(renderSummary(data, version).includes('Collaborative procurement'))
+	}
+	assert.equal(filters.savingCategoryLabel('non-monetisable'), 'Benefits that improve performance or meet policy goals')
 })

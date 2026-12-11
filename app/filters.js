@@ -69,3 +69,16 @@ addFilter('nonCashableSavingsQuestion', (value) => {
 	return questionByType[key] || 'What is the estimated cash value of this benefit?'
 })
 
+addFilter('savingCategoryLabel', (value) => {
+	switch (value) {
+		case 'cashable':
+			return 'Cash savings'
+		case 'non-cashable':
+			return 'Protections that freeze prices or avoid future cost increases'
+		case 'non-monetisable':
+			return 'Benefits that improve performance or meet policy goals'
+		default:
+			return value
+	}
+})
+

@@ -79,7 +79,7 @@
                 text: "How did you make the cash saving?"
               },
               value: {
-                html: data['cashable-savings-type']
+                text: data['cashable-savings-type'] | savingCategoryLabel
               },
               actions: {
                 items: [
@@ -162,7 +162,7 @@
                 text: "Which benefit do you want to add?"
               },
               value: {
-                html: data['strategic-value']
+                text: data['strategic-value'] | savingCategoryLabel
               },
               actions: {
                 items: [
